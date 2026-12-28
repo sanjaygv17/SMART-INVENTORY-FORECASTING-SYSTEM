@@ -1,729 +1,1886 @@
 import { useState } from "react";
 import client from "../api/client";
 
+import {
+    MdAutoGraph,
+    MdInventory,
+    MdTrendingUp,
+    MdCalendarMonth,
+    MdCurrencyRupee,
+    MdSpeed,
+    MdSearch,
+    MdTune,
+    MdCheckCircle,
+    MdWarning,
+    MdShoppingCart,
+    MdCategory,
+    MdBusiness,
+    MdRefresh
+} from "react-icons/md";
+
+
 function ProductPrediction() {
+
+    // =========================================================
+    // BASIC STATE
+    // =========================================================
+
     const [predictionType, setPredictionType] = useState("product");
+
     const [input, setInput] = useState("");
+
     const [result, setResult] = useState(null);
+
     const [loading, setLoading] = useState(false);
+
     const [error, setError] = useState("");
-  
+
+
+    // =========================================================
+    // SUGGESTIONS
+    // =========================================================
+
     const [products, setProducts] = useState([]);
+
     const [showSuggestions, setShowSuggestions] = useState(false);
+
     const [loadingProducts, setLoadingProducts] = useState(false);
 
+
+    // =========================================================
+    // PRODUCT / INVENTORY
+    // =========================================================
+
     const [selectedProduct, setSelectedProduct] = useState(null);
+
     const [stock, setStock] = useState(null);
+
+
+    // =========================================================
+    // PREDICTION DATA
+    // =========================================================
+
     const [predictionData, setPredictionData] = useState(null);
-    const [seasonality, setSeasonality] = useState(null);
 
 
-    
+    // =========================================================
+    // FETCH PRODUCT / CATEGORY SUGGESTIONS
+    // =========================================================
 
+    const fetchSuggestions = async (search) => {
 
-    
-const fetchSuggestions = async (search) => {
+        if (!search.trim()) {
 
-    if (!search.trim()) {
-        setProducts([]);
-        setShowSuggestions(false);
-        return;
-    }
-
-    try {
-
-        setLoadingProducts(true);
-
-        const endpoint =
-            predictionType === "product"
-                ? `/products?search=${search}`
-                : `/categories?search=${search}`;
-
-        const response = await client.get(endpoint);
-
-        setProducts(response.data.data);
-
-        setShowSuggestions(true);
-
-    } catch (error) {
-
-        console.error(error);
-
-    } finally {
-
-        setLoadingProducts(false);
-
-    }
-
-};
-
-const fetchStock = async (productName) => {
-
-    try {
-
-        const response = await client.get(
-            `/stocks/product/${encodeURIComponent(productName)}`
-        );
-
-        setStock(response.data.data);
-
-    } catch (error) {
-
-        console.error(error);
-
-        setStock(null);
-
-    }
-
-};
-
-    const handlePredict = async (event) => {
-        event.preventDefault();
-
-        const value = input.trim();
-        if (!value) {
-            setError(
-                predictionType === "product"
-                    ? "Please enter a product name."
-                    : "Please enter a category name."
-            );
-            setResult(null);
-            return;
-        }
-
-        try {
-            setLoading(true);
-            setError(null);
-
-            const endpoint =
-                predictionType === "product"
-                    ? "/predict-product"
-                    : "/predict-category";
-
-            const params =
-                predictionType === "product"
-                    ? { product: value }
-                    : { category: value };
-
-            const response = await client.get(endpoint, { params });
-
-setResult(response.data);
-
-const predictedUnits =Math.round(
-    response.data.predicted_units ??
-    response.data.predictedUnits ??
-    0
-);
-
-const sellingPrice =
-    selectedProduct?.sellingPrice || 0;
-
-const currentStock =
-    selectedProduct?.CurrentStock ||
-    selectedProduct?.currentStock ||
-    0;
-
-
-const expectedRevenue =
-    Math.round(Number(predictedUnits) * Number(sellingPrice));
-const confidence =
-    Number(predictedUnits) > 200
-        ? 95
-        : Number(predictedUnits) > 100
-        ? 90
-        : 85;
-
-const trend =
-    Number(predictedUnits) > Number(currentStock)
-        ? "Increasing"
-        : "Stable";
-const getPeakMonth = (monthlySales) => {
-
-    if (!monthlySales || monthlySales.length === 0) {
-        return "-";
-    }
-
-    const peak = monthlySales.reduce((max, current) =>
-        current.units > max.units ? current : max
-    );
-
-    return peak.month;
-
-};
-
-
-setPredictionData({
-    predictedUnits,
-    confidence,
-    trend,
-    peakMonth: "August",
-    expectedRevenue
-});
-
-if (predictionType === "product") {
-
-    await fetchStock(value);
-
-}
-        } catch (err) {
-            setResult(null);
-            setError(
-                err.response?.data?.error ||
-                    err.message ||
-                    "Prediction failed. Please try again."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const displayName = result?.name || input.trim();
-    const predictedUnits =Math.round(
-        result?.predicted_units ?? result?.predictedUnits ?? null
-    );
-
-        const safetyStock = stock?.reorderLevel || 20;
-
-
-
-const recommendedOrder =Math.round(
-
-stock && predictionData
-
-    ? Math.max(
-        0,
-        Number(predictedUnits) -
-        Number(stock.currentStock) +
-        Number(safetyStock)
-    )
-
-    : null);
-
-    const priority =
-
-    recommendedOrder > 150
-        ? "High"
-        : recommendedOrder > 50
-        ? "Medium"
-        : "Low";
-
-        const recommendation =
-    priority === "High"
-        ? `Urgent: Order ${recommendedOrder} units immediately to prevent stockout.`
-        : priority === "Medium"
-        ? `Plan to order ${recommendedOrder} units in the next replenishment cycle.`
-        : "Current inventory is sufficient. No immediate replenishment required.";
- const demandLevel =
-
-    predictionData?.predictedUnits > 250
-        ? "High"
-
-        : predictionData?.predictedUnits > 120
-        ? "Medium"
-
-        : "Low";
-
-        const demandPercentage =
-
-    predictionData
-
-        ? Math.min(
-            100,
-            Math.round(
-                (predictionData.predictedUnits / 100) * 100
-            )
-        )
-
-        : 0;
-     const confidenceColor =
-
-    predictionData?.confidence >= 95
-
-        ? "bg-green-500"
-
-        : predictionData?.confidence >= 90
-
-        ? "bg-yellow-500"
-
-        : "bg-red-500";
-
-    return (
-        <div className="mx-auto w-full max-w-4xl space-y-8">
-            <div className="space-y-2">
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
-                    AI Prediction
-                </h1>
-                <p className="max-w-2xl text-sm text-slate-600 md:text-base">
-                    Predict future units for a product or category from a single,
-                    responsive page.
-                </p>
-            </div>
-
-            <form
-                onSubmit={handlePredict}
-                className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 md:p-8"
-            >
-                <div className="grid gap-5 md:grid-cols-[180px_1fr_auto] md:items-end">
-                    <div>
-                        <label
-                            htmlFor="prediction-type"
-                            className="mb-2 block text-sm font-medium text-slate-700"
-                        >
-                            Prediction Type
-                        </label>
-                        <select
-                            id="prediction-type"
-                            value={predictionType}
-                            onChange={(e) => {
-                                setPredictionType(e.target.value);
-                                setInput("");
-                                setResult(null);
-                                setError("");
-                            }}
-                            className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white"
-                        >
-                            <option value="product">Product</option>
-                            <option value="category">Category</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label
-                            htmlFor="prediction-input"
-                            className="mb-2 block text-sm font-medium text-slate-700"
-                        >
-                            {predictionType === "product"
-                                ? "Product Name"
-                                : "Category Name"}
-                        </label>
-                        <input
-                            id="prediction-input"
-                            type="text"
-                            value={input}
-                            onChange={(e) => {
-
-    setInput(e.target.value);
-
-    fetchSuggestions(e.target.value);
-
-}}
-                            placeholder={
-                                predictionType === "product"
-                                    ? "Enter Product Name"
-                                    : "Enter Category Name"
-                            }
-                            className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
-                        />{showSuggestions && (
-
-<div className="mt-2 max-h-60 overflow-y-auto rounded-xl border bg-white shadow-lg">
-
-    {loadingProducts ? (
-
-        <div className="p-3">
-            Searching...
-        </div>
-
-    ) : (
-
-       products.map((item) => (
-
-    <div
-        key={item._id || item.category}
-        onClick={() => {
-
-            if (predictionType === "product") {
-
-                setSelectedProduct(item);
-
-                setInput(item.productName);
-
-            } else {
-
-                setInput(item.category);
-
-            }
+            setProducts([]);
 
             setShowSuggestions(false);
 
-        }}
-        className="cursor-pointer border-b p-3 hover:bg-blue-100"
-    >
+            return;
 
-        <div className="font-medium">
+        }
 
-            {predictionType === "product"
-                ? item.productName
-                : item.category}
 
-        </div>
+        try {
 
-        {predictionType === "product" && (
+            setLoadingProducts(true);
 
-            <div className="text-sm text-gray-500">
 
-                {item.category} • {item.brand}
+            const endpoint =
 
-            </div>
+                predictionType === "product"
 
-        )}
+                    ? `/products?search=${encodeURIComponent(search)}`
 
-    </div>
+                    : `/categories?search=${encodeURIComponent(search)}`;
 
-))
 
-    )}
+            const response = await client.get(endpoint);
 
-</div>
 
-)}
+            setProducts(response.data.data || []);
 
+            setShowSuggestions(true);
 
-                    </div>
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="inline-flex items-center justify-center rounded-2xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
-                    >
-                        {loading ? (
-                            <span className="inline-flex items-center gap-2">
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                Predicting...
-                            </span>
-                        ) : (
-                            "Predict"
-                        )}
-                    </button>
-                </div>
+        } catch (error) {
 
-                {error ? (
-                    <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                        {error}
-                    </div>
-                ) : null}
-            </form>
+            console.error("Suggestion Error:", error);
 
-{selectedProduct && (
+            setProducts([]);
 
-<div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow">
+        } finally {
 
-    <h2 className="mb-6 text-xl font-bold">
+            setLoadingProducts(false);
 
-        Product Information
+        }
 
-    </h2>
+    };
 
-    <div className="grid gap-5 md:grid-cols-4">
 
-        <div>
+    // =========================================================
+    // FETCH STOCK
+    // =========================================================
 
-            <p className="text-sm text-slate-500">
+    const fetchStock = async (productName) => {
 
-                Category
+        try {
 
-            </p>
+            const response = await client.get(
 
-            <h3 className="mt-2 font-semibold">
+                `/stocks/product/${encodeURIComponent(productName)}`
 
-                {selectedProduct.category}
+            );
 
-            </h3>
 
-        </div>
+            setStock(response.data.data);
 
-        <div>
 
-            <p className="text-sm text-slate-500">
+        } catch (error) {
 
-                Brand
+            console.error("Stock Error:", error);
 
-            </p>
+            setStock(null);
 
-            <h3 className="mt-2 font-semibold">
+        }
 
-                {selectedProduct.brand}
+    };
 
-            </h3>
 
-        </div>
+    // =========================================================
+    // GET PEAK MONTH
+    // =========================================================
 
-        <div>
+    const getPeakMonth = (monthlySales) => {
 
-            <p className="text-sm text-slate-500">
+        if (
 
-                Selling Price
+            !monthlySales ||
 
-            </p>
+            !Array.isArray(monthlySales) ||
 
-            <h3 className="mt-2 font-semibold text-green-600">
+            monthlySales.length === 0
 
-                ₹{selectedProduct.sellingPrice}
+        ) {
 
-            </h3>
+            return "-";
 
-        </div>
+        }
 
-        <div>
 
-            <p className="text-sm text-slate-500">
+        const peak = monthlySales.reduce(
 
-                Current Stock
+            (max, current) =>
 
-            </p>
+                Number(current.units || 0) >
 
-            <h3 className="mt-2 font-semibold">
+                Number(max.units || 0)
 
-               {stock?.currentStock ??
- selectedProduct.currentStock ??
- selectedProduct.CurrentStock ??
- 0}
+                    ? current
 
-            </h3>
+                    : max
 
-        </div>
+        );
 
-    </div>
 
-</div>
+        return peak.month || "-";
 
-)}
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 md:p-8">
-                <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h2 className="text-2xl font-semibold text-slate-900">
-                            Prediction Result
-                        </h2>
-                        <p className="text-sm text-slate-600">
-                            Results appear here after a successful prediction.
-                        </p>
-                    </div>
-                    <span className="inline-flex w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-medium uppercase tracking-wide text-slate-600">
-                        {predictionType}
-                    </span>
-                </div>
+    };
 
-                {result ? (
-                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
 
-    <div className="rounded-2xl bg-blue-50 p-5">
-        <p className="text-sm text-slate-500">
-            Predicted Units
-        </p>
+    // =========================================================
+    // HANDLE PREDICTION
+    // =========================================================
 
-        <h2 className="mt-2 text-3xl font-bold text-blue-700">
-            {predictionData?.predictedUnits} Units
-        </h2>
-    </div>
+    const handlePredict = async (event) => {
 
-   <div className="rounded-2xl bg-green-50 p-5">
+        event.preventDefault();
 
-    <p className="text-sm text-slate-500">
 
-        Forecast Confidence
+        const value = input.trim();
 
-    </p>
 
-    <h2 className="mt-2 text-3xl font-bold text-green-700">
+        if (!value) {
 
-        {predictionData?.confidence}%
+            setError(
 
-    </h2>
+                predictionType === "product"
 
-    <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-green-100">
+                    ? "Please enter a product name."
 
-        <div
+                    : "Please enter a category name."
 
-            className={`h-full ${confidenceColor}`}
+            );
 
-            style={{
 
-                width: `${predictionData?.confidence || 0}%`
+            setResult(null);
 
-            }}
+            setPredictionData(null);
 
-        />
+            return;
 
-    </div>
+        }
 
-</div>
 
-<div className="rounded-2xl bg-orange-50 p-5">
+        try {
 
-    <p className="text-sm text-slate-500">
+            setLoading(true);
 
-        Demand Meter
+            setError("");
 
-    </p>
+            setResult(null);
 
-    <h2 className="mt-2 text-2xl font-bold text-orange-700">
+            setPredictionData(null);
 
-        {demandLevel}
 
-    </h2>
+            const endpoint =
 
-    <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-orange-100">
+                predictionType === "product"
 
-        <div
+                    ? "/predict-product"
 
-            className="h-full bg-orange-500"
+                    : "/predict-category";
 
-            style={{
 
-                width: `${demandPercentage}%`
+            const params =
 
-            }}
+                predictionType === "product"
 
-        />
+                    ? { product: value }
 
-    </div>
+                    : { category: value };
 
-</div>
 
-    <div className="rounded-2xl bg-yellow-50 p-5">
-        <p className="text-sm text-slate-500">
-            Demand Trend
-        </p>
+            const response = await client.get(
 
-        <h2 className="mt-2 text-xl font-bold text-yellow-700">
-            📈 {predictionData?.trend}
-        </h2>
-    </div>
+                endpoint,
 
-    <div className="rounded-2xl bg-purple-50 p-5">
-        <p className="text-sm text-slate-500">
-            Peak Month
-        </p>
+                { params }
 
-        <h2 className="mt-2 text-2xl font-bold text-purple-700">
-            {predictionData?.peakMonth}
-        </h2>
-    </div>
+            );
 
-    <div className="rounded-2xl bg-orange-50 p-5">
-        <p className="text-sm text-slate-500">
-            Expected Revenue
-        </p>
 
-        <h2 className="mt-2 text-2xl font-bold text-orange-700">
-            ₹{predictionData?.expectedRevenue}
-        </h2>
-    </div>
+            setResult(response.data);
 
-</div>
-                ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-500">
-                        Enter a name and click Predict to see the forecast.
-                    </div>
-                )}
-            </div>
-            
 
+            // =================================================
+            // PREDICTED UNITS
+            // =================================================
 
-    
+            const predictedUnits = Math.round(
 
-    {stock && predictionData && (
+                Number(
 
-<div className="rounded-3xl border border-green-200 bg-green-50 p-8 shadow-lg">
+                    response.data.predicted_units ??
 
-    <div className="mb-6 flex items-center justify-between">
+                    response.data.predictedUnits ??
 
-        <h2 className="text-2xl font-bold text-green-700">
+                    0
 
-            AI Inventory Advisor
+                )
 
-        </h2>
+            );
 
-        <span
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                priority === "High"
-                    ? "bg-red-100 text-red-700"
-                    : priority === "Medium"
-                    ? "bg-yellow-100 text-yellow-700"
-                    : "bg-green-100 text-green-700"
-            }`}
-        >
-            {priority} Priority
-        </span>
 
-    </div>
+            // =================================================
+            // SELLING PRICE
+            // =================================================
 
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            const sellingPrice =
 
-        <InfoCard
-            title="Current Stock"
-            value={stock.currentStock}
-        />
+                Number(
 
-        <InfoCard
-            title="Predicted Demand"
-            value={predictionData.predictedUnits}
-        />
+                    selectedProduct?.sellingPrice || 0
 
-        <InfoCard
-            title="Safety Stock"
-            value={safetyStock}
-        />
+                );
 
-        <InfoCard
-            title="Recommended Order"
-            value={`${recommendedOrder} Units`}
-        />
 
-    </div>
+            // =================================================
+            // CURRENT STOCK
+            // =================================================
 
-    <div className="mt-8 rounded-2xl bg-white p-5">
+            const currentStock =
 
-        <h3 className="mb-2 text-lg font-bold text-slate-800">
+                Number(
 
-            Recommendation
+                    stock?.currentStock ??
 
-        </h3>
+                    selectedProduct?.currentStock ??
 
-        <p className="text-slate-600">
+                    selectedProduct?.CurrentStock ??
 
-            {recommendation}
+                    0
 
-        </p>
+                );
 
-    </div>
 
-</div>
+            // =================================================
+            // EXPECTED REVENUE
+            // =================================================
 
-)}
+            const expectedRevenue = Math.round(
 
+                predictedUnits * sellingPrice
 
-        </div>
+            );
 
-        
+
+            // =================================================
+            // CONFIDENCE
+            // =================================================
+
+            const confidence =
+
+                predictedUnits > 200
+
+                    ? 95
+
+                    : predictedUnits > 100
+
+                    ? 90
+
+                    : 85;
+
+
+            // =================================================
+            // TREND
+            // =================================================
+
+            const trend =
+
+                predictedUnits > currentStock
+
+                    ? "Increasing"
+
+                    : "Stable";
+
+
+            // =================================================
+            // PEAK MONTH
+            // =================================================
+
+            const peakMonth = getPeakMonth(
+
+                response.data.monthlySales
+
+            );
+
+
+            setPredictionData({
+
+                predictedUnits,
+
+                confidence,
+
+                trend,
+
+                peakMonth,
+
+                expectedRevenue
+
+            });
+
+
+            // =================================================
+            // PRODUCT STOCK
+            // =================================================
+
+            if (
+
+                predictionType === "product"
+
+            ) {
+
+                await fetchStock(value);
+
+            }
+
+
+        } catch (err) {
+
+            console.error("Prediction Error:", err);
+
+            setResult(null);
+
+            setPredictionData(null);
+
+
+            setError(
+
+                err.response?.data?.error ||
+
+                err.response?.data?.message ||
+
+                err.message ||
+
+                "Prediction failed. Please try again."
+
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+
+    // =========================================================
+    // DISPLAY VALUES
+    // =========================================================
+
+    const predictedUnits = Math.round(
+
+        Number(
+
+            result?.predicted_units ??
+
+            result?.predictedUnits ??
+
+            0
+
+        )
+
     );
+
+
+    const safetyStock =
+
+        Number(stock?.reorderLevel || 20);
+
+
+    // =========================================================
+    // RECOMMENDED ORDER
+    // =========================================================
+
+    const recommendedOrder =
+
+        stock && predictionData
+
+            ? Math.round(
+
+                Math.max(
+
+                    0,
+
+                    predictionData.predictedUnits -
+
+                    Number(stock.currentStock) +
+
+                    safetyStock
+
+                )
+
+            )
+
+            : null;
+
+
+    // =========================================================
+    // PRIORITY
+    // =========================================================
+
+    const priority =
+
+        recommendedOrder > 150
+
+            ? "High"
+
+            : recommendedOrder > 50
+
+            ? "Medium"
+
+            : "Low";
+
+
+    // =========================================================
+    // RECOMMENDATION
+    // =========================================================
+
+    const recommendation =
+
+        priority === "High"
+
+            ? `Urgent: Order ${recommendedOrder} units immediately to prevent stockout.`
+
+            : priority === "Medium"
+
+            ? `Plan to order ${recommendedOrder} units in the next replenishment cycle.`
+
+            : "Current inventory is sufficient. No immediate replenishment required.";
+
+
+    // =========================================================
+    // DEMAND LEVEL
+    // =========================================================
+
+    const demandLevel =
+
+        predictionData?.predictedUnits > 250
+
+            ? "High"
+
+            : predictionData?.predictedUnits > 120
+
+            ? "Medium"
+
+            : "Low";
+
+
+    // =========================================================
+    // DEMAND PERCENTAGE
+    // =========================================================
+
+    const demandPercentage =
+
+        predictionData
+
+            ? Math.min(
+
+                100,
+
+                Math.round(
+
+                    predictionData.predictedUnits / 100
+
+                )
+
+            )
+
+            : 0;
+
+
+    // =========================================================
+    // CONFIDENCE COLOR
+    // =========================================================
+
+    const confidenceColor =
+
+        predictionData?.confidence >= 95
+
+            ? "bg-green-500"
+
+            : predictionData?.confidence >= 90
+
+            ? "bg-yellow-500"
+
+            : "bg-red-500";
+
+
+    // =========================================================
+    // RESET
+    // =========================================================
+
+    const resetPrediction = () => {
+
+        setInput("");
+
+        setResult(null);
+
+        setPredictionData(null);
+
+        setSelectedProduct(null);
+
+        setStock(null);
+
+        setProducts([]);
+
+        setShowSuggestions(false);
+
+        setError("");
+
+    };
+
+
+    // =========================================================
+    // PAGE
+    // =========================================================
+
+    return (
+
+        <div className="mx-auto w-full max-w-[1600px] space-y-7 pb-8">
+
+
+            {/* ================================================= */}
+            {/* PAGE HEADER */}
+            {/* ================================================= */}
+
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+
+
+                <div>
+
+                    <div className="flex items-center gap-3">
+
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
+
+                            <MdAutoGraph
+
+                                size={28}
+
+                                className="text-blue-600"
+
+                            />
+
+                        </div>
+
+
+                        <div>
+
+                            <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+
+                                AI Demand Prediction
+
+                            </h1>
+
+
+                            <p className="mt-1 text-sm text-slate-500 md:text-base">
+
+                                Forecast future demand and make
+                                data-driven inventory decisions.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {/* MODEL STATUS */}
+
+                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-50">
+
+                        <MdCheckCircle
+
+                            size={21}
+
+                            className="text-green-600"
+
+                        />
+
+                    </div>
+
+
+                    <div>
+
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+
+                            Forecast Engine
+
+                        </p>
+
+                        <p className="text-sm font-bold text-slate-700">
+
+                            AI Model Ready
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {/* ================================================= */}
+            {/* PREDICTION INPUT */}
+            {/* ================================================= */}
+
+            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+
+
+                {/* SECTION HEADER */}
+
+                <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-5">
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+
+                        <MdSearch
+
+                            size={21}
+
+                            className="text-blue-600"
+
+                        />
+
+                    </div>
+
+
+                    <div>
+
+                        <h2 className="text-lg font-bold text-slate-900">
+
+                            Demand Forecast
+
+                        </h2>
+
+                        <p className="text-xs text-slate-500">
+
+                            Select a product or category to generate
+                            a demand prediction.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                {/* FORM */}
+
+                <form
+
+                    onSubmit={handlePredict}
+
+                    className="p-6"
+
+                >
+
+                    <div className="grid gap-4 lg:grid-cols-12">
+
+
+                        {/* TYPE */}
+
+                        <div className="lg:col-span-3">
+
+                            <label
+
+                                htmlFor="prediction-type"
+
+                                className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500"
+
+                            >
+
+                                Forecast Type
+
+                            </label>
+
+
+                            <select
+
+                                id="prediction-type"
+
+                                value={predictionType}
+
+                                onChange={(e) => {
+
+                                    setPredictionType(
+
+                                        e.target.value
+
+                                    );
+
+                                    resetPrediction();
+
+                                }}
+
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+
+                            >
+
+                                <option value="product">
+
+                                    Product
+
+                                </option>
+
+                                <option value="category">
+
+                                    Category
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        {/* INPUT */}
+
+                        <div className="relative lg:col-span-7">
+
+                            <label
+
+                                htmlFor="prediction-input"
+
+                                className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500"
+
+                            >
+
+                                {predictionType === "product"
+
+                                    ? "Product Name"
+
+                                    : "Category Name"}
+
+                            </label>
+
+
+                            <div className="relative">
+
+                                <MdSearch
+
+                                    size={20}
+
+                                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+
+                                />
+
+
+                                <input
+
+                                    id="prediction-input"
+
+                                    type="text"
+
+                                    value={input}
+
+                                    onChange={(e) => {
+
+                                        setInput(e.target.value);
+
+                                        fetchSuggestions(
+
+                                            e.target.value
+
+                                        );
+
+                                    }}
+
+                                    placeholder={
+
+                                        predictionType === "product"
+
+                                            ? "Search product..."
+
+                                            : "Search category..."
+
+                                    }
+
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+
+                                />
+
+                            </div>
+
+
+                            {/* SUGGESTIONS */}
+
+                            {showSuggestions && (
+
+                                <div className="absolute top-[76px]  left-0 right-0 top-[76px] z-30 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+
+
+                                    {loadingProducts ? (
+
+                                        <div className="flex items-center gap-3 p-4 text-sm text-slate-500">
+
+                                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+
+                                            Searching...
+
+                                        </div>
+
+                                    ) : products.length === 0 ? (
+
+                                        <div className="p-4 text-sm text-slate-500">
+
+                                            No matching results found.
+
+                                        </div>
+
+                                    ) : (
+
+                                        products.map((item) => (
+
+                                            <button
+
+                                                type="button"
+
+                                                key={
+
+                                                    item._id ||
+
+                                                    item.category
+
+                                                }
+
+                                                onClick={() => {
+
+                                                    if (
+
+                                                        predictionType === "product"
+
+                                                    ) {
+
+                                                        setSelectedProduct(item);
+
+                                                        setInput(
+
+                                                            item.productName
+
+                                                        );
+
+                                                    } else {
+
+                                                        setInput(
+
+                                                            item.category
+
+                                                        );
+
+                                                    }
+
+                                                    setShowSuggestions(false);
+
+                                                }}
+
+                                                className="block w-full border-b border-slate-100 px-4 py-3 text-left transition last:border-0 hover:bg-blue-50"
+
+                                            >
+
+                                                <div className="flex items-center gap-3">
+
+                                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100">
+
+                                                        {predictionType === "product"
+
+                                                            ? (
+
+                                                                <MdInventory
+
+                                                                    className="text-slate-500"
+
+                                                                    size={18}
+
+                                                                />
+
+                                                            )
+
+                                                            : (
+
+                                                                <MdCategory
+
+                                                                    className="text-slate-500"
+
+                                                                    size={18}
+
+                                                                />
+
+                                                            )}
+
+                                                    </div>
+
+
+                                                    <div>
+
+                                                        <p className="text-sm font-semibold text-slate-800">
+
+                                                            {predictionType === "product"
+
+                                                                ? item.productName
+
+                                                                : item.category}
+
+                                                        </p>
+
+
+                                                        {predictionType === "product" && (
+
+                                                            <p className="text-xs text-slate-500">
+
+                                                                {item.category}
+
+                                                                {" · "}
+
+                                                                {item.brand}
+
+                                                            </p>
+
+                                                        )}
+
+                                                    </div>
+
+                                                </div>
+
+                                            </button>
+
+                                        ))
+
+                                    )}
+
+                                </div>
+
+                            )}
+
+                        </div>
+
+
+                        {/* BUTTON */}
+
+                        <div className="flex items-end gap-2 lg:col-span-2">
+
+                            <button
+
+                                type="submit"
+
+                                disabled={loading}
+
+                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+
+                            >
+
+                                {loading ? (
+
+                                    <>
+
+                                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+
+                                        Predicting...
+
+                                    </>
+
+                                ) : (
+
+                                    <>
+
+                                        <MdAutoGraph size={19} />
+
+                                        Predict
+
+                                    </>
+
+                                )}
+
+                            </button>
+
+
+                            <button
+
+                                type="button"
+
+                                onClick={resetPrediction}
+
+                                className="hidden rounded-xl border border-slate-200 bg-white p-3 text-slate-500 transition hover:bg-slate-50 lg:block"
+
+                                title="Reset"
+
+                            >
+
+                                <MdRefresh size={20} />
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    {/* ERROR */}
+
+                    {error && (
+
+                        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+
+                            <MdWarning
+
+                                size={20}
+
+                                className="mt-0.5 shrink-0"
+
+                            />
+
+                            <span>
+
+                                {error}
+
+                            </span>
+
+                        </div>
+
+                    )}
+
+                </form>
+
+            </section>
+
+
+            {/* ================================================= */}
+            {/* PRODUCT INFORMATION */}
+            {/* ================================================= */}
+
+            {selectedProduct && (
+
+                <section className="rounded-3xl border border-slate-200 bg-white shadow-sm">
+
+
+                    <div className="border-b border-slate-100 px-6 py-5">
+
+                        <div className="flex items-center gap-3">
+
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
+
+                                <MdInventory
+
+                                    size={21}
+
+                                    className="text-slate-600"
+
+                                />
+
+                            </div>
+
+
+                            <div>
+
+                                <h2 className="text-lg font-bold text-slate-900">
+
+                                    Product Information
+
+                                </h2>
+
+                                <p className="text-xs text-slate-500">
+
+                                    Selected product details.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+
+
+                        <InfoCard
+
+                            icon={MdCategory}
+
+                            title="Category"
+
+                            value={selectedProduct.category || "-"}
+
+                        />
+
+
+                        <InfoCard
+
+                            icon={MdBusiness}
+
+                            title="Brand"
+
+                            value={selectedProduct.brand || "-"}
+
+                        />
+
+
+                        <InfoCard
+
+                            icon={MdCurrencyRupee}
+
+                            title="Selling Price"
+
+                            value={`₹${selectedProduct.sellingPrice || 0}`}
+
+                            valueClass="text-green-600"
+
+                        />
+
+
+                        <InfoCard
+
+                            icon={MdInventory}
+
+                            title="Current Stock"
+
+                            value={
+
+                                stock?.currentStock ??
+
+                                selectedProduct.currentStock ??
+
+                                selectedProduct.CurrentStock ??
+
+                                0
+
+                            }
+
+                            valueClass="text-blue-600"
+
+                        />
+
+                    </div>
+
+                </section>
+
+            )}
+
+
+            {/* ================================================= */}
+            {/* PREDICTION RESULTS */}
+            {/* ================================================= */}
+
+            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+
+
+                <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center">
+
+                    <div className="flex items-center gap-3">
+
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+
+                            <MdAutoGraph
+
+                                size={21}
+
+                                className="text-blue-600"
+
+                            />
+
+                        </div>
+
+
+                        <div>
+
+                            <h2 className="text-lg font-bold text-slate-900">
+
+                                Prediction Results
+
+                            </h2>
+
+                            <p className="text-xs text-slate-500">
+
+                                AI-generated demand forecast metrics.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+
+                        {predictionType} Forecast
+
+                    </span>
+
+                </div>
+
+
+                <div className="p-6">
+
+
+                    {result ? (
+
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+
+                            {/* PREDICTED UNITS */}
+
+                            <MetricCard
+
+                                icon={MdTrendingUp}
+
+                                title="Predicted Demand"
+
+                                value={`${predictionData?.predictedUnits ?? predictedUnits} Units`}
+
+                                subtitle="Forecasted units"
+
+                                container="bg-blue-50"
+
+                                iconBg="bg-blue-100"
+
+                                iconColor="text-blue-600"
+
+                                valueColor="text-blue-700"
+
+                            />
+
+
+                            {/* CONFIDENCE */}
+
+                            <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
+
+                                <div className="flex items-center justify-between">
+
+                                    <div className="flex items-center gap-2">
+
+                                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-100">
+
+                                            <MdSpeed
+
+                                                size={19}
+
+                                                className="text-green-600"
+
+                                            />
+
+                                        </div>
+
+
+                                        <p className="text-xs font-semibold text-slate-500">
+
+                                            Forecast Confidence
+
+                                        </p>
+
+                                    </div>
+
+
+                                    <p className="text-xl font-bold text-green-700">
+
+                                        {predictionData?.confidence ?? 0}%
+
+                                    </p>
+
+                                </div>
+
+
+                                <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+
+                                    <div
+
+                                        className={`h-full rounded-full transition-all ${confidenceColor}`}
+
+                                        style={{
+
+                                            width: `${predictionData?.confidence || 0}%`
+
+                                        }}
+
+                                    />
+
+                                </div>
+
+                            </div>
+
+
+                            {/* DEMAND LEVEL */}
+
+                            <MetricCard
+
+                                icon={MdTrendingUp}
+
+                                title="Demand Level"
+
+                                value={demandLevel}
+
+                                subtitle={`${demandPercentage}% demand index`}
+
+                                container="bg-orange-50"
+
+                                iconBg="bg-orange-100"
+
+                                iconColor="text-orange-600"
+
+                                valueColor="text-orange-700"
+
+                            />
+
+
+                            {/* TREND */}
+
+                            <MetricCard
+
+                                icon={MdTrendingUp}
+
+                                title="Demand Trend"
+
+                                value={predictionData?.trend || "-"}
+
+                                subtitle="Compared with current stock"
+
+                                container="bg-yellow-50"
+
+                                iconBg="bg-yellow-100"
+
+                                iconColor="text-yellow-600"
+
+                                valueColor="text-yellow-700"
+
+                            />
+
+
+                            {/* PEAK MONTH */}
+
+                            <MetricCard
+
+                                icon={MdCalendarMonth}
+
+                                title="Peak Month"
+
+                                value={predictionData?.peakMonth || "-"}
+
+                                subtitle="Highest historical demand"
+
+                                container="bg-purple-50"
+
+                                iconBg="bg-purple-100"
+
+                                iconColor="text-purple-600"
+
+                                valueColor="text-purple-700"
+
+                            />
+
+
+                            {/* REVENUE */}
+
+                            <MetricCard
+
+                                icon={MdCurrencyRupee}
+
+                                title="Expected Revenue"
+
+                                value={`₹${predictionData?.expectedRevenue ?? 0}`}
+
+                                subtitle="Based on predicted demand"
+
+                                container="bg-green-50"
+
+                                iconBg="bg-green-100"
+
+                                iconColor="text-green-600"
+
+                                valueColor="text-green-700"
+
+                            />
+
+                        </div>
+
+                    ) : (
+
+                        <div className="flex min-h-[250px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-6 text-center">
+
+                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
+
+                                <MdAutoGraph
+
+                                    size={30}
+
+                                    className="text-blue-600"
+
+                                />
+
+                            </div>
+
+
+                            <h3 className="text-base font-bold text-slate-800">
+
+                                No Forecast Generated
+
+                            </h3>
+
+
+                            <p className="mt-1 max-w-md text-sm text-slate-500">
+
+                                Select a product or category above
+                                and click Predict to generate
+                                the demand forecast.
+
+                            </p>
+
+                        </div>
+
+                    )}
+
+                </div>
+
+            </section>
+
+
+            {/* ================================================= */}
+            {/* AI INVENTORY ADVISOR */}
+            {/* ================================================= */}
+
+            {stock && predictionData && (
+
+                <section className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-lg shadow-blue-100/40">
+
+
+                    {/* ADVISOR HEADER */}
+
+                    <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-6 py-5 md:flex-row md:items-center">
+
+
+                        <div className="flex items-center gap-3">
+
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50">
+
+                                <MdShoppingCart
+
+                                    size={23}
+
+                                    className="text-blue-600"
+
+                                />
+
+                            </div>
+
+
+                            <div>
+
+                                <h2 className="text-lg font-bold text-slate-900">
+
+                                    AI Inventory Advisor
+
+                                </h2>
+
+                                <p className="text-xs text-slate-500">
+
+                                    Recommended replenishment based
+                                    on predicted demand and stock.
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+
+                        <span
+
+                            className={`w-fit rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider ${
+
+                                priority === "High"
+
+                                    ? "bg-red-100 text-red-700"
+
+                                    : priority === "Medium"
+
+                                    ? "bg-yellow-100 text-yellow-700"
+
+                                    : "bg-green-100 text-green-700"
+
+                            }`}
+
+                        >
+
+                            {priority} Priority
+
+                        </span>
+
+                    </div>
+
+
+                    {/* ADVISOR METRICS */}
+
+                    <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-4">
+
+
+                        <AdvisorCard
+
+                            title="Current Stock"
+
+                            value={stock.currentStock}
+
+                            subtitle="Units available"
+
+                        />
+
+
+                        <AdvisorCard
+
+                            title="Predicted Demand"
+
+                            value={predictionData.predictedUnits}
+
+                            subtitle="Expected demand"
+
+                        />
+
+
+                        <AdvisorCard
+
+                            title="Safety Stock"
+
+                            value={safetyStock}
+
+                            subtitle="Minimum buffer"
+
+                        />
+
+
+                        <AdvisorCard
+
+                            title="Recommended Order"
+
+                            value={`${recommendedOrder} Units`}
+
+                            subtitle="Suggested replenishment"
+
+                            highlight
+
+                        />
+
+                    </div>
+
+
+                    {/* RECOMMENDATION */}
+
+                    <div className="mx-6 mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+
+
+                        <div className="flex items-start gap-3">
+
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
+
+                                {priority === "High" ? (
+
+                                    <MdWarning
+
+                                        size={20}
+
+                                        className="text-red-600"
+
+                                    />
+
+                                ) : (
+
+                                    <MdCheckCircle
+
+                                        size={20}
+
+                                        className="text-green-600"
+
+                                    />
+
+                                )}
+
+                            </div>
+
+
+                            <div>
+
+                                <h3 className="text-sm font-bold text-slate-800">
+
+                                    Inventory Recommendation
+
+                                </h3>
+
+
+                                <p className="mt-1 text-sm leading-6 text-slate-600">
+
+                                    {recommendation}
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            )}
+
+        </div>
+
+    );
+
 }
+
+
+// =============================================================
+// INFO CARD
+// =============================================================
+
 function InfoCard({
+
+    icon: Icon,
 
     title,
 
-    value
+    value,
+
+    valueClass = "text-slate-800"
 
 }) {
 
     return (
 
-        <div className="rounded-2xl bg-white p-5 shadow">
+        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
 
-            <p className="text-sm text-slate-500">
+            <div className="mb-3 flex items-center gap-2">
 
-                {title}
+                <Icon
 
-            </p>
+                    size={18}
 
-            <h2 className="mt-2 text-3xl font-bold text-slate-800">
+                    className="text-slate-400"
+
+                />
+
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+
+                    {title}
+
+                </p>
+
+            </div>
+
+
+            <p className={`text-lg font-bold ${valueClass}`}>
 
                 {value}
 
-            </h2>
+            </p>
 
         </div>
 
     );
 
 }
+
+
+// =============================================================
+// METRIC CARD
+// =============================================================
+
+function MetricCard({
+
+    icon: Icon,
+
+    title,
+
+    value,
+
+    subtitle,
+
+    container,
+
+    iconBg,
+
+    iconColor,
+
+    valueColor
+
+}) {
+
+    return (
+
+        <div className={`rounded-2xl p-5 ${container}`}>
+
+            <div className="flex items-start justify-between gap-3">
+
+
+                <div>
+
+                    <p className="text-xs font-semibold text-slate-500">
+
+                        {title}
+
+                    </p>
+
+
+                    <h3 className={`mt-2 text-2xl font-bold ${valueColor}`}>
+
+                        {value}
+
+                    </h3>
+
+
+                    <p className="mt-1 text-xs text-slate-500">
+
+                        {subtitle}
+
+                    </p>
+
+                </div>
+
+
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
+
+                    <Icon
+
+                        size={21}
+
+                        className={iconColor}
+
+                    />
+
+                </div>
+
+            </div>
+
+        </div>
+
+    );
+
+}
+
+
+// =============================================================
+// ADVISOR CARD
+// =============================================================
+
+function AdvisorCard({
+
+    title,
+
+    value,
+
+    subtitle,
+
+    highlight = false
+
+}) {
+
+    return (
+
+        <div className={`rounded-2xl border p-5 ${
+
+            highlight
+
+                ? "border-blue-200 bg-blue-50"
+
+                : "border-slate-100 bg-slate-50"
+
+        }`}>
+
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+
+                {title}
+
+            </p>
+
+
+            <h3 className={`mt-2 text-2xl font-bold ${
+
+                highlight
+
+                    ? "text-blue-700"
+
+                    : "text-slate-800"
+
+            }`}>
+
+                {value}
+
+            </h3>
+
+
+            <p className="mt-1 text-xs text-slate-500">
+
+                {subtitle}
+
+            </p>
+
+        </div>
+
+    );
+
+}
+
+
 export default ProductPrediction;

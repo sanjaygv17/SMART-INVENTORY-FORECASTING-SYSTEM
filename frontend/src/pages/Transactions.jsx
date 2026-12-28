@@ -189,295 +189,586 @@ useEffect(() => {
 
 ]);
 
-    return (
+   return (
+    <div className="h-[calc(100vh-88px)] overflow-hidden px-6 py-4">
 
-        <div className="mx-auto w-full max-w-4xl space-y-8">
+        {/* PAGE HEADER */}
+        <div className="mb-4 flex items-center justify-between">
 
-            {/* Page Heading */}
+            <div>
+                <div className="flex items-center gap-2">
 
-            <div className="mb-8">
-
-               <div className="space-y-2">
-    <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
-        Transaction Management
-    </h1>
-
-    <p className="max-w-2xl text-sm text-slate-600 md:text-base">
-        Record new FMCG sales transactions to automatically update inventory and
-        support demand forecasting.
-    </p>
-</div>
-
-                <p className="mt-2 text-gray-500">
-
-                    Record a product sale into the inventory system.
-
-                </p>
-
-            </div>
-
-            {/* Form Card */}
-
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 md:p-8">
-
-                <form onSubmit={handleSubmit}>
-
-                    <div className="space-y-6">
-
-                        {/* Product Name */}
-
-                        <div>
-
-                            <label className="mb-2 block font-medium text-gray-700">
-
-                                Product Name
-
-                            </label>
-
-                            <input
-                                type="text"
-                                name="productName"
-                                value={formData.productName}
-                                onChange={handleChange}
-                                placeholder="Enter product name"
-                                className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white"
-                            />
-
-                            {showSuggestions && (
-
-    <div className="mt-2 max-h-60 overflow-y-auto rounded-lg border border-slate-300 bg-white shadow-lg">
-
-        {loadingProducts ? (
-
-            <div className="p-3 text-gray-500">
-                Searching...
-            </div>
-
-        ) : products.length === 0 ? (
-
-            <div className="p-3 text-gray-500">
-                No products found
-            </div>
-
-        ) : (
-
-            products.map((product) => (
-
-                <div
-                    key={product._id}
-               onClick={() => {
-
-    setSelectedProduct(product);
-
-    fetchStockDetails(product.productName);
-
-    setFormData(prev => ({
-        ...prev,
-        productName: product.productName
-    }));
-
-    setShowSuggestions(false);
-
-}}
-                    className="cursor-pointer border-b p-3 hover:bg-blue-100"
-                >
-
-                    <div className="font-medium">
-                        {product.productName}
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
+                        <span className="text-lg">🧾</span>
                     </div>
 
-                    <div className="text-sm text-gray-500">
-                        {product.category}
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                        Sales Operations
+                    </span>
+
+                </div>
+
+                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
+                    New Transaction
+                </h1>
+
+                <p className="text-xs text-slate-500">
+                    Record a product sale and update your inventory.
+                </p>
+            </div>
+
+
+            {/* STATUS */}
+
+            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 shadow-sm">
+
+                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+
+                <div>
+                    <p className="text-[10px] uppercase tracking-wide text-slate-400">
+                        Status
+                    </p>
+
+                    <p className="text-xs font-semibold text-slate-700">
+                        Ready
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        {/* MAIN CARD */}
+
+        <div className="h-[calc(100vh-190px)] overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/50">
+
+            {/* CARD HEADER */}
+
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3">
+
+                <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+                        Transaction Workspace
+                    </p>
+
+                    <h2 className="text-base font-bold text-slate-900">
+                        Record Sale
+                    </h2>
+                </div>
+
+
+                {/* STEPS */}
+
+                <div className="hidden items-center gap-2 sm:flex">
+
+                    <div className="flex items-center gap-1.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">
+                            1
+                        </span>
+
+                        <span className="text-xs font-medium text-slate-600">
+                            Product
+                        </span>
+                    </div>
+
+                    <span className="h-px w-6 bg-slate-300"></span>
+
+                    <div className="flex items-center gap-1.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-500">
+                            2
+                        </span>
+
+                        <span className="text-xs font-medium text-slate-500">
+                            Details
+                        </span>
+                    </div>
+
+                    <span className="h-px w-6 bg-slate-300"></span>
+
+                    <div className="flex items-center gap-1.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-500">
+                            3
+                        </span>
+
+                        <span className="text-xs font-medium text-slate-500">
+                            Confirm
+                        </span>
                     </div>
 
                 </div>
 
-            ))
-
-        )}
-
-    </div>
-
-)}
-                            {
-    errors.productName && (
-        <p className="mt-2 text-sm text-red-500">
-            {errors.productName}
-        </p>
-    )
-}
-{selectedProduct && (
-
-<div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-5">
-
-    <h3 className="mb-4 text-lg font-semibold text-slate-800">
-        Product Information
-    </h3>
-
-    <div className="grid gap-4 md:grid-cols-2">
-
-        <div>
-
-            <p className="text-sm text-gray-500">
-                Category
-            </p>
-
-            <p className="font-semibold">
-                {selectedProduct.category}
-            </p>
-
-        </div>
-
-        <div>
-
-            <p className="text-sm text-gray-500">
-                Brand
-            </p>
-
-            <p className="font-semibold">
-                {selectedProduct.brand}
-            </p>
-
-        </div>
-
-        <div>
-
-            <p className="text-sm text-gray-500">
-                Selling Price
-            </p>
-
-            <p className="font-semibold text-green-700">
-                ₹{selectedProduct.sellingPrice}
-            </p>
-
-        </div>
+            </div>
 
 
-        <div>
+            {/* CONTENT */}
 
-            <p className="text-sm text-gray-500">
-                Current Stock
-            </p>
+            <form
+                onSubmit={handleSubmit}
+                className="h-[calc(100%-69px)]"
+            >
 
-            <p className="font-semibold text-blue-700">
-                {selectedStock
-                    ? selectedStock.currentStock
-                    : "Loading..."}
-            </p>
+                <div className="flex h-full flex-col p-5">
 
-        </div>
 
-      
+                    {/* TOP AREA */}
 
-    </div>
+                    <div className="grid flex-1 gap-5 lg:grid-cols-2">
 
-</div>
 
-)}
+                        {/* ========================================= */}
+                        {/* LEFT : PRODUCT */}
+                        {/* ========================================= */}
+
+                        <div className="flex flex-col">
+
+                            <div className="mb-3 flex items-center gap-2">
+
+                                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-[10px] font-bold text-blue-700">
+                                    01
+                                </div>
+
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Select Product
+                                    </h3>
+
+                                    <p className="text-[11px] text-slate-500">
+                                        Search the product being sold.
+                                    </p>
+                                </div>
+
+                            </div>
+
+
+                            {/* SEARCH */}
+
+                            <div className="relative">
+
+                                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                    Product Name
+                                </label>
+
+                                <div className="relative">
+
+                                    <input
+                                        type="text"
+                                        name="productName"
+                                        value={formData.productName}
+                                        onChange={handleChange}
+                                        placeholder="Search product..."
+                                        className={`w-full rounded-xl border bg-white px-4 py-3 pr-10 text-sm text-slate-800 shadow-sm outline-none transition focus:ring-4 ${
+                                            errors.productName
+                                                ? "border-red-300 focus:border-red-500 focus:ring-red-100"
+                                                : "border-slate-300 focus:border-blue-500 focus:ring-blue-50"
+                                        }`}
+                                    />
+
+                                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+                                        🔍
+                                    </span>
+
+                                </div>
+
+
+                                {/* SUGGESTIONS */}
+
+                                {showSuggestions && (
+
+                                    <div className="absolute left-0 right-0 z-40 mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+
+                                        {loadingProducts ? (
+
+                                            <div className="flex items-center gap-2 p-3 text-xs text-slate-500">
+
+                                                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600"></span>
+
+                                                Searching...
+
+                                            </div>
+
+                                        ) : products.length === 0 ? (
+
+                                            <div className="p-3 text-xs text-slate-500">
+                                                No products found.
+                                            </div>
+
+                                        ) : (
+
+                                            products.map((product) => (
+
+                                                <button
+                                                    type="button"
+                                                    key={product._id}
+                                                    onClick={() => {
+
+                                                        setSelectedProduct(product);
+
+                                                        fetchStockDetails(
+                                                            product.productName
+                                                        );
+
+                                                        setFormData(prev => ({
+                                                            ...prev,
+                                                            productName:
+                                                                product.productName
+                                                        }));
+
+                                                        setShowSuggestions(false);
+
+                                                    }}
+                                                    className="flex w-full items-center justify-between border-b border-slate-100 px-4 py-2.5 text-left hover:bg-blue-50"
+                                                >
+
+                                                    <div>
+
+                                                        <p className="text-xs font-semibold text-slate-800">
+                                                            {product.productName}
+                                                        </p>
+
+                                                        <p className="text-[10px] text-slate-500">
+                                                            {product.brand} • {product.category}
+                                                        </p>
+
+                                                    </div>
+
+                                                    <span className="text-xs text-slate-400">
+                                                        →
+                                                    </span>
+
+                                                </button>
+
+                                            ))
+
+                                        )}
+
+                                    </div>
+
+                                )}
+
+                                {errors.productName && (
+
+                                    <p className="mt-1 text-[11px] text-red-500">
+                                        {errors.productName}
+                                    </p>
+
+                                )}
+
+                            </div>
+
+
+                            {/* PRODUCT INFORMATION */}
+
+                            {selectedProduct && (
+
+                                <div className="mt-4 flex-1 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-slate-50 p-4">
+
+                                    <div className="mb-3 flex items-center justify-between">
+
+                                        <div>
+
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-600">
+                                                Product Snapshot
+                                            </p>
+
+                                            <h3 className="mt-1 text-sm font-bold text-slate-900">
+                                                {selectedProduct.productName}
+                                            </h3>
+
+                                        </div>
+
+                                        <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+                                            Available
+                                        </span>
+
+                                    </div>
+
+
+                                    <div className="grid grid-cols-2 gap-2">
+
+                                        <div className="rounded-xl border border-slate-200 bg-white p-3">
+
+                                            <p className="text-[10px] uppercase tracking-wide text-slate-400">
+                                                Category
+                                            </p>
+
+                                            <p className="mt-1 text-xs font-semibold text-slate-800">
+                                                {selectedProduct.category}
+                                            </p>
+
+                                        </div>
+
+
+                                        <div className="rounded-xl border border-slate-200 bg-white p-3">
+
+                                            <p className="text-[10px] uppercase tracking-wide text-slate-400">
+                                                Brand
+                                            </p>
+
+                                            <p className="mt-1 text-xs font-semibold text-slate-800">
+                                                {selectedProduct.brand}
+                                            </p>
+
+                                        </div>
+
+
+                                        <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+
+                                            <p className="text-[10px] uppercase tracking-wide text-emerald-600">
+                                                Selling Price
+                                            </p>
+
+                                            <p className="mt-1 text-base font-bold text-emerald-700">
+                                                ₹{selectedProduct.sellingPrice}
+                                            </p>
+
+                                        </div>
+
+
+                                        <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
+
+                                            <p className="text-[10px] uppercase tracking-wide text-blue-600">
+                                                Current Stock
+                                            </p>
+
+                                            <p className="mt-1 text-base font-bold text-blue-700">
+                                                {selectedStock
+                                                    ? selectedStock.currentStock
+                                                    : "Loading..."}
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            )}
 
                         </div>
 
-                        
 
-                        {/* Quantity */}
+                        {/* ========================================= */}
+                        {/* RIGHT : SALE DETAILS */}
+                        {/* ========================================= */}
 
-                        <div>
+                        <div className="flex flex-col">
 
-                            <label className="mb-2 block font-medium text-gray-700">
+                            <div className="mb-3 flex items-center gap-2">
 
-                                Quantity Sold
+                                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-[10px] font-bold text-indigo-700">
+                                    02
+                                </div>
 
-                            </label>
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900">
+                                        Sale Details
+                                    </h3>
 
-                            <input
-                                type="number"
-                                name="quantitySold"
-                                value={formData.quantitySold}
-                                onChange={handleChange}
-                                placeholder="Enter quantity"
-                               className="w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-800 outline-none transition focus:border-blue-500 focus:bg-white"
-                            />
-                            {
-    errors.quantitySold && (
-        <p className="mt-2 text-sm text-red-500">
-            {errors.quantitySold}
-        </p>
-    )
-}
+                                    <p className="text-[11px] text-slate-500">
+                                        Enter quantity and review the total.
+                                    </p>
+                                </div>
+
+                            </div>
+
+
+                            <div className="grid gap-3">
+
+
+                                {/* QUANTITY */}
+
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+
+                                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                        Quantity Sold
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        name="quantitySold"
+                                        min="1"
+                                        value={formData.quantitySold}
+                                        onChange={handleChange}
+                                        placeholder="Enter quantity"
+                                        className={`w-full rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none focus:ring-4 ${
+                                            errors.quantitySold
+                                                ? "border-red-300 focus:border-red-500 focus:ring-red-100"
+                                                : "border-slate-300 focus:border-indigo-500 focus:ring-indigo-50"
+                                        }`}
+                                    />
+
+                                    {errors.quantitySold && (
+
+                                        <p className="mt-1 text-[11px] text-red-500">
+                                            {errors.quantitySold}
+                                        </p>
+
+                                    )}
+
+                                </div>
+
+
+                                {/* REVENUE */}
+
+                                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+
+                                    <div className="flex items-center justify-between">
+
+                                        <label className="text-xs font-semibold text-emerald-800">
+                                            Transaction Revenue
+                                        </label>
+
+                                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-semibold text-emerald-700">
+                                            AUTO
+                                        </span>
+
+                                    </div>
+
+                                    <div className="relative mt-2">
+
+                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-emerald-600">
+                                            ₹
+                                        </span>
+
+                                        <input
+                                            type="number"
+                                            value={formData.revenue}
+                                            readOnly
+                                            placeholder="0.00"
+                                            className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 pl-8 text-lg font-bold text-emerald-700 outline-none"
+                                        />
+
+                                    </div>
+
+                                    <p className="mt-1 text-[10px] text-emerald-600">
+                                        Quantity × Selling Price
+                                    </p>
+
+                                </div>
+
+
+                                {/* TRANSACTION PREVIEW */}
+
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+
+                                    <div className="flex items-center justify-between">
+
+                                        <div>
+
+                                            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                                                Transaction Preview
+                                            </p>
+
+                                            <p className="mt-1 text-xs font-medium text-slate-700">
+
+                                                {formData.quantitySold || 0} × ₹
+                                                {selectedProduct?.sellingPrice || 0}
+
+                                            </p>
+
+                                        </div>
+
+                                        <div className="text-right">
+
+                                            <p className="text-[10px] text-slate-400">
+                                                Total
+                                            </p>
+
+                                            <p className="text-xl font-bold text-emerald-600">
+                                                ₹{Math.round(
+                                                    Number(formData.revenue) || 0
+                                                )}
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                {/* INFO */}
+
+                                <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+
+                                    <p className="text-xs font-semibold text-blue-800">
+                                        💡 Inventory Update
+                                    </p>
+
+                                    <p className="mt-1 text-[11px] leading-5 text-blue-600">
+                                        Saving this transaction will record the
+                                        sale and update inventory records.
+                                    </p>
+
+                                </div>
+
+                            </div>
 
                         </div>
-
-                        {/* Revenue */}
-
-                        <div>
-
-                            <label className="mb-2 block font-medium text-gray-700">
-
-                                Revenue
-
-                            </label>
-                       <input
-
-    type="number"
-
-    value={formData.revenue}
-
-    readOnly
-
-    placeholder="Revenue will be calculated automatically"
-
-    className="w-full rounded-2xl border border-slate-300 bg-gray-100 px-4 py-3"
-
- />
-
-   
-                            {
-    errors.revenue && (
-        <p className="mt-2 text-sm text-red-500">
-            {errors.revenue}
-        </p>
-    )
-}
-
-                        </div>
-
-                        {/* Button */}
-<button
-    type="submit"
-    disabled={isSubmitting}
-    className={`flex w-full items-center justify-center rounded-lg py-3 text-lg font-semibold text-white transition ${
-        isSubmitting
-            ? "cursor-not-allowed bg-gray-400"
-            : "bg-blue-600 hover:bg-blue-700"
-    }`}
->
-    {isSubmitting ? (
-        <>
-            <span className="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
-            Saving...
-        </>
-    ) : (
-        "Save Transaction"
-    )}
-</button>
-
-                            
-
-                        
 
                     </div>
 
-                </form>
 
-            </div>
+                    {/* ============================================= */}
+                    {/* CONFIRM BAR */}
+                    {/* ============================================= */}
 
-           
-            
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
+
+                        <div className="hidden sm:block">
+
+                            <p className="text-xs font-semibold text-slate-700">
+                                Ready to record this sale?
+                            </p>
+
+                            <p className="text-[10px] text-slate-400">
+                                Review the details before confirming.
+                            </p>
+
+                        </div>
+
+
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className={`ml-auto inline-flex min-w-[210px] items-center justify-center rounded-xl px-6 py-3 text-sm font-bold text-white shadow-md transition-all ${
+                                isSubmitting
+                                    ? "cursor-not-allowed bg-slate-400"
+                                    : "bg-blue-600 shadow-blue-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg"
+                            }`}
+                        >
+
+                            {isSubmitting ? (
+
+                                <span className="flex items-center gap-2">
+
+                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+
+                                    Saving...
+
+                                </span>
+
+                            ) : (
+
+                                <>
+                                    ✓ Confirm & Save Sale
+                                </>
+
+                            )}
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
 
         </div>
 
-    );
-
+    </div>
+);
 }
 
 export default Transactions;

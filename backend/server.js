@@ -7,12 +7,14 @@ const connectDB = require("./src/config/db");
 
 const transactionRoutes = require("./src/routes/transactions");
 const predictionRoutes = require("./src/routes/predictions");
-const dashboardRoutes = require("./src/routes/dashboard");
+
 const productRoutes = require("./src/routes/products");
 const chartRoutes = require("./src/routes/charts");
 const alertRoutes = require("./src/routes/alerts");
 const stockRoutes = require("./src/routes/stocks");
-const analyticsRoutes = require("./routes/analyticsRoutes");
+const analyticsRoutes = require("./src/routes/analyticsRoutes");
+const dashboardRoutes = require("./src/routes/dashboardRoutes");
+
 const path = require("path");
 
 const app = express();

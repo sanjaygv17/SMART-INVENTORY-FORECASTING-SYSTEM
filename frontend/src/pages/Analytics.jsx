@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import client from "../api/client";
 import SeasonalityChart from "../components/SeasonalityChart";
+
 import {
     MdAnalytics,
     MdInsights,
@@ -23,6 +24,22 @@ function Analytics() {
 const [showSuggestions, setShowSuggestions] = useState(false);
 const [loadingProducts, setLoadingProducts] = useState(false);
 const [selectedProduct, setSelectedProduct] = useState(null);
+const [recentProducts, setRecentProducts] = useState([]);
+
+const fetchRecentProducts = async () => {
+    try {
+        const response = await client.get("/products");
+
+        const data = response.data.data || [];
+
+        setRecentProducts(data.slice(0, 6));
+    } catch (error) {
+        console.error("Failed to fetch recent products:", error);
+    }
+};
+useEffect(() => {
+    fetchRecentProducts();
+}, []);
 
 const fetchProducts = async (searchTerm) => {
 
@@ -264,6 +281,8 @@ const fetchProducts = async (searchTerm) => {
 
 </div>
 
+
+
                     <button
 
                         onClick={fetchAnalytics}
@@ -279,6 +298,8 @@ const fetchProducts = async (searchTerm) => {
                 </div>
 
             </div>
+
+            
 
             {analytics && (
 

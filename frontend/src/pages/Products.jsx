@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import client from "../api/client";
 
-
 import ProductTable from "../components/ProductTable";
 import KpiCard from "../components/KpiCard";
 
@@ -12,8 +11,12 @@ import {
     MdInventory,
     MdCategory,
     MdBusiness,
-    MdCurrencyRupee
+    MdCurrencyRupee,
+    MdSearch,
+    MdAdd,
+    MdTune
 } from "react-icons/md";
+
 
 function Products() {
 
@@ -23,18 +26,22 @@ function Products() {
 
     const [search, setSearch] = useState("");
 
-const [selectedCategory, setSelectedCategory] = useState("All");
+    const [selectedCategory, setSelectedCategory] = useState("All");
 
-const [selectedBrand, setSelectedBrand] = useState("All");
+    const [selectedBrand, setSelectedBrand] = useState("All");
 
-const [editingProduct, setEditingProduct] = useState(null);
+    const [editingProduct, setEditingProduct] = useState(null);
 
-const [showEditModal, setShowEditModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
 
-const [selectedProduct, setSelectedProduct] = useState(null);
-const [showModal, setShowModal] = useState(false);
+    const [selectedProduct, setSelectedProduct] = useState(null);
+
+    const [showModal, setShowModal] = useState(false);
 
 
+    // =========================================================
+    // FETCH PRODUCTS
+    // =========================================================
 
     const fetchProducts = async () => {
 
@@ -42,9 +49,9 @@ const [showModal, setShowModal] = useState(false);
 
             const response = await client.get("/products");
 
-console.log(response.data);
+            console.log(response.data);
 
-setProducts(response.data.data);
+            setProducts(response.data.data);
 
         } catch (error) {
 
@@ -58,23 +65,33 @@ setProducts(response.data.data);
 
     };
 
+
     useEffect(() => {
 
         fetchProducts();
 
     }, []);
 
+
+    // =========================================================
+    // LOADING
+    // =========================================================
+
     if (loading) {
 
         return (
 
-            <div className="flex justify-center py-20">
+            <div className="flex min-h-[70vh] items-center justify-center">
 
-                <h2 className="text-2xl font-semibold">
+                <div className="text-center">
 
-                    Loading Products...
+                    <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600"></div>
 
-                </h2>
+                    <p className="font-medium text-slate-600">
+                        Loading Products...
+                    </p>
+
+                </div>
 
             </div>
 
@@ -82,11 +99,17 @@ setProducts(response.data.data);
 
     }
 
+
+    // =========================================================
+    // KPI CALCULATIONS
+    // =========================================================
+
     const totalCategories = new Set(
 
         products.map(product => product.category)
 
     ).size;
+
 
     const totalBrands = new Set(
 
@@ -94,14 +117,16 @@ setProducts(response.data.data);
 
     ).size;
 
+
     const averageSellingPrice = products.length
 
         ? (
+
             products.reduce(
 
                 (sum, product) =>
 
-                    sum + product.sellingPrice,
+                    sum + (Number(product.sellingPrice) || 0),
 
                 0
 
@@ -111,80 +136,111 @@ setProducts(response.data.data);
 
         : 0;
 
-        const categories = [
-    "All",
-    ...new Set(products.map(product => product.category))
-];
 
-const brands = [
+    // =========================================================
+    // FILTER OPTIONS
+    // =========================================================
 
-    "All",
+    const categories = [
 
-    ...new Set(
+        "All",
 
-        products
+        ...new Set(
 
-            .filter(product =>
+            products.map(product => product.category)
 
-                selectedCategory === "All"
+        )
 
-                    ||
-
-                product.category === selectedCategory
-
-            )
-
-            .map(product => product.brand)
-
-    )
-
-];
-
-  const handleView = (product) => {
-
-    setSelectedProduct(product);
-
-    setShowModal(true);
-
-};
+    ];
 
 
+    const brands = [
 
-   const handleEdit = (product) => {
+        "All",
 
-    setEditingProduct(product);
+        ...new Set(
 
-    setShowEditModal(true);
+            products
 
-};
+                .filter(product =>
 
-const handleSave = async (updatedData) => {
+                    selectedCategory === "All"
 
-    try {
+                        ||
 
-        await client.put(
+                    product.category === selectedCategory
 
-            `/products/${editingProduct._id}`,
+                )
 
-            updatedData
+                .map(product => product.brand)
 
-        );
+        )
 
-        fetchProducts();
+    ];
 
-        setShowEditModal(false);
 
-        setEditingProduct(null);
+    // =========================================================
+    // VIEW PRODUCT
+    // =========================================================
 
-    }
+    const handleView = (product) => {
 
-    catch (error) {
+        setSelectedProduct(product);
 
-        console.error(error);
+        setShowModal(true);
 
-    }
+    };
 
-};
+
+    // =========================================================
+    // EDIT PRODUCT
+    // =========================================================
+
+    const handleEdit = (product) => {
+
+        setEditingProduct(product);
+
+        setShowEditModal(true);
+
+    };
+
+
+    // =========================================================
+    // SAVE PRODUCT
+    // =========================================================
+
+    const handleSave = async (updatedData) => {
+
+        try {
+
+            await client.put(
+
+                `/products/${editingProduct._id}`,
+
+                updatedData
+
+            );
+
+            await fetchProducts();
+
+            setShowEditModal(false);
+
+            setEditingProduct(null);
+
+        }
+
+        catch (error) {
+
+            console.error(error);
+
+        }
+
+    };
+
+
+    // =========================================================
+    // DELETE PRODUCT
+    // =========================================================
 
     const handleDelete = (product) => {
 
@@ -192,239 +248,598 @@ const handleSave = async (updatedData) => {
 
     };
 
+
+    // =========================================================
+    // FILTER PRODUCTS
+    // =========================================================
+
     const filteredProducts = products.filter((product) => {
 
-    const searchMatch =
-        product.productName
-            .toLowerCase()
-            .includes(search.toLowerCase());
+        const searchMatch =
 
-    const categoryMatch =
-        selectedCategory === "All" ||
-        product.category === selectedCategory;
+            product.productName
 
-    const brandMatch =
-        selectedBrand === "All" ||
-        product.brand === selectedBrand;
+                .toLowerCase()
+
+                .includes(search.toLowerCase());
+
+
+        const categoryMatch =
+
+            selectedCategory === "All"
+
+                ||
+
+            product.category === selectedCategory;
+
+
+        const brandMatch =
+
+            selectedBrand === "All"
+
+                ||
+
+            product.brand === selectedBrand;
+
+
+        return (
+
+            searchMatch &&
+
+            categoryMatch &&
+
+            brandMatch
+
+        );
+
+    });
+
+
+    // =========================================================
+    // RESET FILTERS
+    // =========================================================
+
+    const resetFilters = () => {
+
+        setSearch("");
+
+        setSelectedCategory("All");
+
+        setSelectedBrand("All");
+
+    };
+
 
     return (
-        searchMatch &&
-        categoryMatch &&
-        brandMatch
-    );
 
-});
+        <div className="mx-auto w-full max-w-[1600px] space-y-7 pb-8">
 
-    return (
 
-        <div className="space-y-8">
+            {/* ================================================= */}
+            {/* HEADER */}
+            {/* ================================================= */}
 
-            {/* Header */}
+            <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
 
-            <div>
+                <div>
 
-                <h1 className="text-4xl font-bold text-slate-800">
+                    <div className="flex items-center gap-3">
 
-                    Products
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
 
-                </h1>
+                            <MdInventory
+                                size={28}
+                                className="text-blue-600"
+                            />
 
-                <p className="mt-2 text-gray-500">
+                        </div>
 
-                    Manage product master information.
 
-                </p>
+                        <div>
+
+                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+
+                                Products
+
+                            </h1>
+
+                            <p className="mt-1 text-sm text-slate-500">
+
+                                Manage product master information,
+                                categories and brands.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                {/* PRODUCT COUNT */}
+
+                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+
+                        <MdInventory
+                            size={21}
+                            className="text-blue-600"
+                        />
+
+                    </div>
+
+
+                    <div>
+
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+
+                            Catalog
+
+                        </p>
+
+                        <p className="text-sm font-bold text-slate-700">
+
+                            {products.length} Products
+
+                        </p>
+
+                    </div>
+
+                </div>
 
             </div>
 
-            {/* KPI Cards */}
 
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {/* ================================================= */}
+            {/* KPI CARDS */}
+            {/* ================================================= */}
 
-                <KpiCard
+            <section>
 
-                    title="Total Products"
+                <div className="mb-4">
 
-                    value={products.length}
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
 
-                    subtitle="Registered Products"
+                        Product Overview
 
-                    color="text-blue-600"
+                    </h2>
 
-                    icon={MdInventory}
+                    <p className="mt-1 text-xs text-slate-400">
 
-                />
+                        Summary of your current product catalog
 
-                <KpiCard
+                    </p>
 
-                    title="Categories"
+                </div>
 
-                    value={totalCategories}
 
-                    subtitle="Unique Categories"
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-                    color="text-green-600"
+                    <KpiCard
 
-                    icon={MdCategory}
+                        title="Total Products"
 
-                />
+                        value={products.length}
 
-                <KpiCard
+                        subtitle="Registered Products"
 
-                    title="Brands"
+                        color="text-blue-600"
 
-                    value={totalBrands}
+                        icon={MdInventory}
 
-                    subtitle="Available Brands"
+                    />
 
-                    color="text-purple-600"
 
-                    icon={MdBusiness}
+                    <KpiCard
 
-                />
+                        title="Categories"
 
-                <KpiCard
+                        value={totalCategories}
 
-                    title="Avg. Selling Price"
+                        subtitle="Unique Categories"
 
-                    value={`₹${averageSellingPrice}`}
+                        color="text-emerald-600"
 
-                    subtitle="Across All Products"
+                        icon={MdCategory}
 
-                    color="text-orange-600"
+                    />
 
-                    icon={MdCurrencyRupee}
 
-                />
+                    <KpiCard
 
-            </div>
+                        title="Brands"
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow">
+                        value={totalBrands}
 
-    <div className="grid gap-4 lg:grid-cols-4">
+                        subtitle="Available Brands"
 
-        {/* Search */}
+                        color="text-purple-600"
 
-        <input
-            type="text"
-            placeholder="🔍 Search Product..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
-        />
+                        icon={MdBusiness}
 
-        {/* Category */}
+                    />
 
-        <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="rounded-xl border border-slate-300 px-4 py-3"
-        >
 
-            {categories.map(category => (
+                    <KpiCard
 
-                <option
-                    key={category}
-                    value={category}
-                >
+                        title="Avg. Selling Price"
 
-                    {category}
+                        value={`₹${averageSellingPrice}`}
 
-                </option>
+                        subtitle="Across All Products"
 
-            ))}
+                        color="text-orange-600"
 
-        </select>
+                        icon={MdCurrencyRupee}
 
-        {/* Brand */}
+                    />
 
-        <select
-            value={selectedBrand}
-            onChange={(e) => setSelectedBrand(e.target.value)}
-            className="rounded-xl border border-slate-300 px-4 py-3"
-        >
+                </div>
 
-            {brands.map(brand => (
+            </section>
 
-                <option
-                    key={brand}
-                    value={brand}
-                >
 
-                    {brand}
+            {/* ================================================= */}
+            {/* PRODUCT CATALOG */}
+            {/* ================================================= */}
 
-                </option>
+            <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
 
-            ))}
 
-        </select>
+                {/* SECTION HEADER */}
 
-        {/* Add Product */}
+                <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-6 py-5 lg:flex-row lg:items-center">
 
-        <button
-            className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
-        >
+                    <div className="flex items-center gap-3">
 
-            + Add Product
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
 
-        </button>
+                            <MdInventory
+                                size={21}
+                                className="text-slate-600"
+                            />
 
-    </div>
+                        </div>
 
-</div>
 
-            {/* Product Table */}
+                        <div>
 
-         <ProductTable
+                            <h2 className="text-lg font-bold text-slate-900">
 
-    products={filteredProducts}
+                                Product Catalog
 
-    onView={handleView}
+                            </h2>
 
-    onEdit={handleEdit}
+                            <p className="text-xs text-slate-500">
 
-    onDelete={handleDelete}
+                                Search, filter and manage your products.
 
-/>
+                            </p>
 
-<ProductDetailsModal
+                        </div>
 
-    product={selectedProduct}
+                    </div>
 
-    open={showModal}
 
-    onClose={() => {
+                    {/* ADD PRODUCT */}
 
-        setShowModal(false);
+                    <button
 
-        setSelectedStock(null);
+                        type="button"
 
-    }}
+                        onClick={() => {
 
-/>
+                            setEditingProduct(null);
 
-<ProductFormModal
+                            setShowEditModal(true);
 
-    open={showEditModal}
+                        }}
 
-    product={editingProduct}
+                        className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md"
 
-    onClose={() => {
+                    >
 
-        setShowEditModal(false);
+                        <MdAdd size={20} />
 
-        setEditingProduct(null);
+                        Add Product
 
-    }}
+                    </button>
 
-    onSave={handleSave}
+                </div>
 
-/>
+
+                {/* ================================================= */}
+                {/* FILTER BAR */}
+                {/* ================================================= */}
+
+                <div className="border-b border-slate-100 bg-slate-50/50 p-5">
+
+                    <div className="mb-4 flex items-center gap-2">
+
+                        <MdTune
+                            size={18}
+                            className="text-slate-500"
+                        />
+
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+
+                            Filters
+
+                        </span>
+
+                    </div>
+
+
+                    <div className="grid gap-3 lg:grid-cols-12">
+
+
+                        {/* SEARCH */}
+
+                        <div className="relative lg:col-span-6">
+
+                            <MdSearch
+
+                                size={21}
+
+                                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+
+                            />
+
+
+                            <input
+
+                                type="text"
+
+                                placeholder="Search by product name..."
+
+                                value={search}
+
+                                onChange={(e) =>
+                                    setSearch(e.target.value)
+                                }
+
+                                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+
+                            />
+
+                        </div>
+
+
+                        {/* CATEGORY */}
+
+                        <div className="lg:col-span-2">
+
+                            <select
+
+                                value={selectedCategory}
+
+                                onChange={(e) => {
+
+                                    setSelectedCategory(
+                                        e.target.value
+                                    );
+
+                                    setSelectedBrand("All");
+
+                                }}
+
+                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+
+                            >
+
+                                {categories.map(category => (
+
+                                    <option
+
+                                        key={category}
+
+                                        value={category}
+
+                                    >
+
+                                        {category === "All"
+                                            ? "All Categories"
+                                            : category}
+
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </div>
+
+
+                        {/* BRAND */}
+
+                        <div className="lg:col-span-2">
+
+                            <select
+
+                                value={selectedBrand}
+
+                                onChange={(e) =>
+                                    setSelectedBrand(
+                                        e.target.value
+                                    )
+                                }
+
+                                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+
+                            >
+
+                                {brands.map(brand => (
+
+                                    <option
+
+                                        key={brand}
+
+                                        value={brand}
+
+                                    >
+
+                                        {brand === "All"
+                                            ? "All Brands"
+                                            : brand}
+
+                                    </option>
+
+                                ))}
+
+                            </select>
+
+                        </div>
+
+
+                        {/* RESET */}
+
+                        <button
+
+                            type="button"
+
+                            onClick={resetFilters}
+
+                            className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-100 lg:col-span-2"
+
+                        >
+
+                            Reset Filters
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                {/* ================================================= */}
+                {/* RESULTS INFO */}
+                {/* ================================================= */}
+
+                <div className="flex flex-col justify-between gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
+
+                    <div>
+
+                        <p className="text-sm font-semibold text-slate-700">
+
+                            Product Records
+
+                        </p>
+
+                        <p className="mt-0.5 text-xs text-slate-400">
+
+                            Showing{" "}
+
+                            <span className="font-semibold text-slate-600">
+
+                                {filteredProducts.length}
+
+                            </span>{" "}
+
+                            of{" "}
+
+                            <span className="font-semibold text-slate-600">
+
+                                {products.length}
+
+                            </span>{" "}
+
+                            products
+
+                        </p>
+
+                    </div>
+
+
+                    {(search ||
+                        selectedCategory !== "All" ||
+                        selectedBrand !== "All") && (
+
+                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+
+                            Filters Active
+
+                        </span>
+
+                    )}
+
+                </div>
+
+
+                {/* ================================================= */}
+                {/* PRODUCT TABLE */}
+                {/* ================================================= */}
+
+                <div className="p-4 md:p-5">
+
+                    <ProductTable
+
+                        products={filteredProducts}
+
+                        onView={handleView}
+
+                        onEdit={handleEdit}
+
+                        onDelete={handleDelete}
+
+                    />
+
+                </div>
+
+            </section>
+
+
+            {/* ================================================= */}
+            {/* PRODUCT DETAILS MODAL */}
+            {/* ================================================= */}
+
+            <ProductDetailsModal
+
+                product={selectedProduct}
+
+                open={showModal}
+
+                onClose={() => {
+
+                    setShowModal(false);
+
+                    setSelectedProduct(null);
+
+                }}
+
+            />
+
+
+            {/* ================================================= */}
+            {/* PRODUCT FORM MODAL */}
+            {/* ================================================= */}
+
+            <ProductFormModal
+
+                open={showEditModal}
+
+                product={editingProduct}
+
+                onClose={() => {
+
+                    setShowEditModal(false);
+
+                    setEditingProduct(null);
+
+                }}
+
+                onSave={handleSave}
+
+            />
+
 
         </div>
 
     );
 
 }
+
 
 export default Products;

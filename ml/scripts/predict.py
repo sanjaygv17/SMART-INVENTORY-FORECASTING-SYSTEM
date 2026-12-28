@@ -18,11 +18,11 @@ DATA_DIR = os.path.join(BASE_DIR, "..", "..", "data", "cleaned")
 
 PRODUCT_MODEL = os.path.join(MODELS_DIR, "product_xgboost_model.pkl")
 PRODUCT_ENCODER = os.path.join(MODELS_DIR, "product_encoder.pkl")
-PRODUCT_DATA = os.path.join(DATA_DIR, "product_weekly.csv")
+PRODUCT_DATA = os.path.join(DATA_DIR, "final_forecasting_data.csv")
 
 CATEGORY_MODEL = os.path.join(MODELS_DIR, "category_xgboost_model.pkl")
 CATEGORY_ENCODER = os.path.join(MODELS_DIR, "category_encoder.pkl")
-CATEGORY_DATA = os.path.join(DATA_DIR, "final_category_forecasting.csv")
+CATEGORY_DATA = os.path.join(DATA_DIR, "final_forecasting_data.csv")
 
 
 def predict_product(product_name):

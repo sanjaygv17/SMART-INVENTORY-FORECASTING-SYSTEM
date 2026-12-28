@@ -1,4 +1,4 @@
-const HistoricalSales = require("../models/HistoricalSales");
+const HistoricalSales = require("../../models/HistoricalSales");
 
 
 
