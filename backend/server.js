@@ -19,7 +19,10 @@ const path = require("path");
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: process.env.smart-inventory-forecasting-system-c23f2vf71-sanjay-c4d9.vercel.app,
+    credentials: true
+}));
 app.use(express.json());
 
 app.get("/", (req, res) => {
